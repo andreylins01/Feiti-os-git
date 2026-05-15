@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Spell FX</title>
+<style>
+body{background:#111;color:white;font-family:Arial;padding:20px}
+button{
+width:100%;
+padding:15px;
+margin:10px 0;
+background:#222;
+border:none;
+border-radius:12px;
+color:white;
+font-size:18px;
+cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<h2>Spell FX</h2>
+
+<button onclick="cast('#ff6600')">🔥 Fireball</button>
+<button onclick="cast('#66ccff')">⚡ Lightning</button>
+<button onclick="cast('#99ddff')">❄️ Frost</button>
+<button onclick="cast('#66ff66')">☠️ Poison</button>
+
+<script type="module">
+
+import OBR from "https://unpkg.com/@owlbear-rodeo/sdk@latest/dist/index.mjs";
+
+window.cast = async function(color){
+
+const selected = await OBR.player.getSelection();
+
+if(selected.length === 0){
+alert("Selecione um token");
+return;
+}
+
+const token = (await OBR.scene.items.getItems([selected[0]]))[0];
+
+const fx = {
+id:crypto.randomUUID(),
+type:"SHAPE",
+shapeType:"CIRCLE",
+layer:"OVERLAY",
+position:token.position,
+radius:20,
+fillColor:color,
+opacity:0.8
+};
+
+await OBR.scene.items.addItems([fx]);
+
+for(let i=0;i<25;i++){
+particle(token.position.x,token.position.y,color);
+}
+
+let r=20;
+let o=0.8;
+
+const inter=setInterval(async()=>{
+
+r+=10;
+o-=0.05;
+
+if(o<=0){
+clearInterval(inter);
+await OBR.scene.items.deleteItems([fx.id]);
+return;
+}
+
+await OBR.scene.items.updateItems([fx.id],items=>{
+for(const item of items){
+item.radius=r;
+item.opacity=o;
+}
+});
+
+},30);
+
+}
+
+async function particle(x,y,color){
+
+const p = {
+id:crypto.randomUUID(),
+type:"SHAPE",
+shapeType:"CIRCLE",
+layer:"OVERLAY",
+position:{
+x:x + Math.random()*120 - 60,
+y:y + Math.random()*120 - 60
+},
+radius:5,
+fillColor:color,
+opacity:1
+};
+
+await OBR.scene.items.addItems([p]);
+
+let opacity = 1;
+
+const inter = setInterval(async()=>{
+
+opacity -= 0.05;
+
+if(opacity <= 0){
+clearInterval(inter);
+await OBR.scene.items.deleteItems([p.id]);
+return;
+}
+
+await OBR.scene.items.updateItems([p.id],items=>{
+for(const item of items){
+item.opacity = opacity;
+item.position.y -= 2;
+}
+});
+
+},30);
+
+}
+
+OBR.onReady(()=>{
+console.log("Spell FX Loaded");
+});
+
+</script>
+</body>
+</html>
